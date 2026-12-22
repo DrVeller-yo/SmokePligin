@@ -1,0 +1,73 @@
+# SmokePligin configuration.
+# All time values are in ticks (20 ticks = 1 second).
+
+smoke:
+  # A: one smoke cycle runs every this many ticks.
+  ticks-per-cycle: 20
+  # B: smoke that a working furnace or campfire adds per cycle.
+  smoke-per-source: 1
+  # C: maximum smoke per block. A block with this value is solid for other smoke.
+  max-value: 10
+  # X: a player inside a block with a higher smoke value gets the debuffs below.
+  debuff-threshold: 5
+  # Merge smoke into a neighbouring block instead of adding a new entry.
+  merge: true
+
+sources:
+  # Furnaces that burn fuel make smoke.
+  furnaces: true
+  # Lit campfires (normal and soul) make smoke.
+  campfires: true
+  # Blast furnaces make smoke.
+  blast-furnaces: true
+  # Smokers make smoke.
+  smokers: true
+  # A source makes smoke only when it is NOT under open sky.
+  require-roof: true
+  # A source makes smoke only inside a world in this list. "*" means every world.
+  worlds:
+    - "*"
+
+sky:
+  # How the open sky check works:
+  #   highest - the block has no solid block above it.
+  #   light   - the block can see the sky (skylight 15).
+  mode: highest
+  # Blocks that do not block sky light for "highest" mode are still counted here
+  # only if they are air-like. Everything solid blocks the sky.
+  ignore-leaves: false
+
+debuffs:
+  # Effect list: type is a Bukkit/Paper effect name, amplifier 0 = level 1.
+  effects:
+    - type: SLOWNESS
+      duration: 40
+      amplifier: 0
+    - type: NAUSEA
+      duration: 60
+      amplifier: 0
+    - type: MINING_FATIGUE
+      duration: 40
+      amplifier: 0
+  # Show the action bar warning to a player inside thick smoke.
+  action-bar: true
+  # Message shown on the action bar. {value} and {max} are replaced.
+  action-bar-text: "&7Smoke: &c{value}&7/&c{max}"
+
+storage:
+  # Save the smoke data every this many cycles. 0 disables the timed save.
+  save-every-cycles: 60
+  # Keep smoke data on restart.
+  persist: true
+
+limits:
+  # Stop building smoke above this Y level.
+  max-y: 320
+  # Stop building smoke below this Y level.
+  min-y: -64
+  # Maximum smoke blocks handled in one cycle. 0 means no limit.
+  max-blocks-per-cycle: 20000
+
+messages:
+  prefix: "&8[&7Smoke&8]&r "
+  broadcast-cycle: false

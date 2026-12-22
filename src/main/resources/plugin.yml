@@ -1,0 +1,28 @@
+name: SmokePligin
+version: ${project.version}
+main: io.github.drveller.smoke.SmokePlugin
+api-version: '26.4.1'
+description: Smoke simulation for working furnaces and campfires.
+author: DrVeller
+commands:
+  smoke:
+    description: SmokePligin control command.
+    usage: |
+      /smoke help - show the command list
+      /smoke reload - reload the config
+      /smoke tick - run one smoke cycle now
+      /smoke stats - show smoke counters
+      /smoke info <x> <y> <z> [world] - smoke value at a block
+      /smoke set <x> <y> <z> <value> [world] - set the smoke value
+      /smoke add <x> <y> <z> <value> [world] - add smoke
+      /smoke remove <x> <y> <z> [world] - remove the smoke
+      /smoke clear [world] - remove all smoke
+      /smoke save - save the smoke data now
+    permission: smokeplugin.command
+permissions:
+  smokeplugin.command:
+    description: Use the /smoke command.
+    default: op
+  smokeplugin.notify:
+    description: Receive smoke broadcast messages.
+    default: op
