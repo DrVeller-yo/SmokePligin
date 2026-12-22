@@ -28,6 +28,12 @@ The jar is `target/SmokePligin-1.0.0.jar`. Put it in `plugins/` and start the se
 | `sky.mode` | `highest` (solid block above) or `light` (skylight 15) |
 | `debuffs.effects` | list of `type`, `duration`, `amplifier` |
 | `debuffs.action-bar` / `action-bar-text` | action bar warning, `{value}` and `{max}` are replaced |
+| `particles.enabled` | show smoke particles in thick smoke blocks |
+| `particles.threshold` | blocks with smoke above this value show particles |
+| `particles.type` / `count` / `spread` | particle name, particles per block, random spread |
+| `debug.refresh-ticks` | how often the debug view is redrawn |
+| `debug.default-seconds` | debug view time when the command has no time argument |
+| `debug.all-particle` / `origin-particle` | particles for `/smoke debug all` and `/smoke debug from` |
 | `storage.save-every-cycles` | save `data.yml` every N cycles, `0` disables |
 | `storage.persist` | keep smoke after a restart |
 | `limits.max-y` / `min-y` | vertical limits for smoke |
@@ -62,4 +68,11 @@ Every **A** ticks:
 /smoke remove <x> <y> <z> [world]
 /smoke clear [world]
 /smoke save
+/smoke debug all [world] [seconds]
+/smoke debug from <x> <y> <z> [world] [seconds]
+/smoke debug off
 ```
+
+`/smoke debug all` shows every smoke block as particles. `/smoke debug from` shows only
+the smoke cloud connected to one block: the count of particles grows with the smoke
+value. The view stops by itself after the given time, or use `/smoke debug off`.

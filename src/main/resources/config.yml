@@ -54,6 +54,28 @@ debuffs:
   # Message shown on the action bar. {value} and {max} are replaced.
   action-bar-text: "&7Smoke: &c{value}&7/&c{max}"
 
+particles:
+  # Show smoke particles in every block whose smoke is above the threshold.
+  enabled: true
+  # Blocks with a smoke value above this number show particles.
+  threshold: 5
+  # Bukkit particle name, for example CAMPFIRE_COSY_SMOKE, SMOKE, LARGE_SMOKE.
+  type: CAMPFIRE_COSY_SMOKE
+  # Particles per block and per smoke cycle.
+  count: 1
+  # Random spread in blocks.
+  spread: 0.3
+
+debug:
+  # Refresh rate of the debug particle view, in ticks.
+  refresh-ticks: 10
+  # How long a debug view stays on when the command has no time argument.
+  default-seconds: 30
+  # Particle used by /smoke debug all.
+  all-particle: SMOKE
+  # Particle used by /smoke debug from.
+  origin-particle: FLAME
+
 storage:
   # Save the smoke data every this many cycles. 0 disables the timed save.
   save-every-cycles: 60

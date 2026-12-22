@@ -18,6 +18,9 @@ commands:
       /smoke remove <x> <y> <z> [world] - remove the smoke
       /smoke clear [world] - remove all smoke
       /smoke save - save the smoke data now
+      /smoke debug all [world] [seconds] - show every smoke block as particles
+      /smoke debug from <x> <y> <z> [world] [seconds] - show one smoke cloud
+      /smoke debug off - stop the debug view
     permission: smokeplugin.command
 permissions:
   smokeplugin.command:

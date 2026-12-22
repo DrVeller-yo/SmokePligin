@@ -43,6 +43,17 @@ public final class SmokeSettings {
     public final boolean actionBar;
     public final String actionBarText;
 
+    public final boolean particlesEnabled;
+    public final int particleThreshold;
+    public final String particleType;
+    public final int particleCount;
+    public final double particleSpread;
+
+    public final int debugRefreshTicks;
+    public final int debugDefaultSeconds;
+    public final String debugAllParticle;
+    public final String debugOriginParticle;
+
     public final int saveEveryCycles;
     public final boolean persist;
 
@@ -109,6 +120,17 @@ public final class SmokeSettings {
         this.effects = List.copyOf(list);
         this.actionBar = c.getBoolean("debuffs.action-bar", true);
         this.actionBarText = c.getString("debuffs.action-bar-text", "&7Smoke: &c{value}&7/&c{max}");
+
+        this.particlesEnabled = c.getBoolean("particles.enabled", true);
+        this.particleThreshold = c.getInt("particles.threshold", 5);
+        this.particleType = c.getString("particles.type", "CAMPFIRE_COSY_SMOKE");
+        this.particleCount = Math.max(1, c.getInt("particles.count", 1));
+        this.particleSpread = Math.max(0.0, c.getDouble("particles.spread", 0.3));
+
+        this.debugRefreshTicks = Math.max(1, c.getInt("debug.refresh-ticks", 10));
+        this.debugDefaultSeconds = Math.max(1, c.getInt("debug.default-seconds", 30));
+        this.debugAllParticle = c.getString("debug.all-particle", "SMOKE");
+        this.debugOriginParticle = c.getString("debug.origin-particle", "FLAME");
 
         this.saveEveryCycles = Math.max(0, c.getInt("storage.save-every-cycles", 60));
         this.persist = c.getBoolean("storage.persist", true);

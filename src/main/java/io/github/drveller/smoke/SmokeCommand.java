@@ -20,7 +20,9 @@ import java.util.Locale;
 public final class SmokeCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBS = List.of(
-            "help", "reload", "tick", "stats", "info", "set", "add", "remove", "clear", "save");
+            "help", "reload", "tick", "stats", "info", "set", "add", "remove", "clear", "save",
+            "debug");
+    private static final List<String> DEBUG_SUBS = List.of("all", "from", "off");
 
     private final SmokePlugin plugin;
     private final SmokeManager manager;
@@ -64,6 +66,7 @@ public final class SmokeCommand implements CommandExecutor, TabCompleter {
                 msg(sender, "Smoke data saved.");
             }
             case "info", "set", "add", "remove" -> coordinateCommand(sender, sub, args);
+            case "debug" -> debugCommand(sender, label, args);
             case "clear" -> {
                 String world = args.length > 1 ? args[1] : null;
                 if (world != null && Bukkit.getWorld(world) == null) {
@@ -125,6 +128,77 @@ public final class SmokeCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void debugCommand(CommandSender sender, String label, String[] args) {
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        int defaultSeconds = manager.settings().debugDefaultSeconds;
+        switch (action) {
+            case "off" -> {
+                manager.clearDebug();
+                msg(sender, "Debug view cleared.");
+            }
+            case "all" -> {
+                String first = args.length > 2 ? args[2] : null;
+                String second = args.length > 3 ? args[3] : null;
+                String worldName = first != null && parseInt(first) == null ? first : null;
+                int seconds = defaultSeconds;
+                if (first != null && parseInt(first) != null) {
+                    seconds = parseInt(first);
+                }
+                if (second != null && parseInt(second) != null) {
+                    seconds = parseInt(second);
+                }
+                if (worldName != null && Bukkit.getWorld(worldName) == null) {
+                    msg(sender, "Unknown world: " + worldName);
+                    return;
+                }
+                if (worldName == null && sender instanceof Player player) {
+                    worldName = player.getWorld().getName();
+                }
+                manager.debugAll(worldName, seconds);
+                msg(sender, "Showing " + manager.values().size() + " smoke blocks as particles for "
+                        + seconds + " s" + (worldName == null ? " in all worlds" : " in " + worldName) + ".");
+            }
+            case "from" -> {
+                if (args.length < 5) {
+                    msg(sender, "Usage: /" + label + " debug from <x> <y> <z> [world] [seconds]");
+                    return;
+                }
+                Integer x = parseInt(args[2]);
+                Integer y = parseInt(args[3]);
+                Integer z = parseInt(args[4]);
+                if (x == null || y == null || z == null) {
+                    msg(sender, "Coordinates must be whole numbers.");
+                    return;
+                }
+                String first = args.length > 5 ? args[5] : null;
+                String second = args.length > 6 ? args[6] : null;
+                String worldName = first != null && parseInt(first) == null ? first : null;
+                int seconds = defaultSeconds;
+                if (first != null && parseInt(first) != null) {
+                    seconds = parseInt(first);
+                }
+                if (second != null && parseInt(second) != null) {
+                    seconds = parseInt(second);
+                }
+                World world = worldName != null ? Bukkit.getWorld(worldName) : world(sender, null);
+                if (world == null) {
+                    msg(sender, "Unknown world. Add a world name: /" + label + " debug from ... <world>");
+                    return;
+                }
+                BlockKey origin = new BlockKey(world.getName(), x, y, z);
+                List<BlockKey> cloud = manager.connected(origin);
+                if (cloud.isEmpty()) {
+                    msg(sender, "No smoke at " + world.getName() + " " + origin.coords() + ".");
+                    return;
+                }
+                manager.debugFrom(origin, seconds);
+                msg(sender, "Showing " + cloud.size() + " smoke blocks connected to "
+                        + world.getName() + " " + origin.coords() + " for " + seconds + " s.");
+            }
+            default -> msg(sender, "Usage: /" + label + " debug <all|from|off> ...");
+        }
+    }
+
     private World world(CommandSender sender, String name) {
         if (name != null && !name.isBlank()) {
             return Bukkit.getWorld(name);
@@ -155,6 +229,9 @@ public final class SmokeCommand implements CommandExecutor, TabCompleter {
         msg(sender, "/" + label + " remove <x> <y> <z> [world]");
         msg(sender, "/" + label + " clear [world]");
         msg(sender, "/" + label + " save - save data.yml now");
+        msg(sender, "/" + label + " debug all [world] [seconds] - show every smoke block");
+        msg(sender, "/" + label + " debug from <x> <y> <z> [world] [seconds] - show one smoke cloud");
+        msg(sender, "/" + label + " debug off - stop the debug view");
     }
 
     private void msg(CommandSender sender, String text) {
@@ -175,6 +252,23 @@ public final class SmokeCommand implements CommandExecutor, TabCompleter {
             return out;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("debug")) {
+            if (args.length == 2) {
+                for (String option : DEBUG_SUBS) {
+                    if (option.startsWith(args[1].toLowerCase(Locale.ROOT))) {
+                        out.add(option);
+                    }
+                }
+                return out;
+            }
+            if (args.length == 3 && args[1].equalsIgnoreCase("all")) {
+                return worldNames(args[2]);
+            }
+            if (args.length == 6 && args[1].equalsIgnoreCase("from")) {
+                return worldNames(args[5]);
+            }
+            return out;
+        }
         if (sub.equals("clear") && args.length == 2) {
             return worldNames(args[1]);
         }

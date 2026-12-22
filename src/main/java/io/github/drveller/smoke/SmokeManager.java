@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
 import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -16,6 +17,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -32,15 +34,25 @@ import java.util.logging.Level;
 public final class SmokeManager {
 
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+    private static final int[][] NEIGHBOURS = {
+            {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
+    private static final int CONNECTED_LIMIT = 4096;
+
+    /** One active particle debug view. A null origin means every smoke block. */
+    private record DebugView(String world, BlockKey origin, long expiresAt) {
+    }
 
     private final SmokePlugin plugin;
     private final SmokeStorage storage;
     private final Map<BlockKey, Integer> smoke = new HashMap<>();
     private final Set<BlockKey> sources = new HashSet<>();
     private final Map<String, PotionEffectType> effectCache = new HashMap<>();
+    private final Map<String, Particle> particleCache = new HashMap<>();
+    private final List<DebugView> debugViews = new ArrayList<>();
 
     private SmokeSettings settings;
     private BukkitTask task;
+    private BukkitTask debugTask;
     private long cycles;
 
     public SmokeManager(SmokePlugin plugin, SmokeSettings settings) {
@@ -87,12 +99,18 @@ public final class SmokeManager {
         stopTask();
         int period = settings.ticksPerCycle;
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::cycle, period, period);
+        int refresh = settings.debugRefreshTicks;
+        debugTask = Bukkit.getScheduler().runTaskTimer(plugin, this::renderDebug, refresh, refresh);
     }
 
     public void stopTask() {
         if (task != null) {
             task.cancel();
             task = null;
+        }
+        if (debugTask != null) {
+            debugTask.cancel();
+            debugTask = null;
         }
     }
 
@@ -102,6 +120,7 @@ public final class SmokeManager {
             processExisting();
             emitFromSources();
             applyDebuffs();
+            renderSmokeParticles();
         } catch (Throwable t) {
             plugin.getLogger().log(Level.SEVERE, "Smoke cycle failed", t);
         }
@@ -265,6 +284,121 @@ public final class SmokeManager {
             }
             return type;
         });
+    }
+
+    // -------------------------------------------------------------- particles
+
+    private void renderSmokeParticles() {
+        if (!settings.particlesEnabled) {
+            return;
+        }
+        Particle particle = particle(settings.particleType);
+        if (particle == null) {
+            return;
+        }
+        for (Map.Entry<BlockKey, Integer> entry : smoke.entrySet()) {
+            if (entry.getValue() > settings.particleThreshold) {
+                drawParticle(entry.getKey(), particle, settings.particleCount, settings.particleSpread);
+            }
+        }
+    }
+
+    private void drawParticle(BlockKey key, Particle particle, int count, double spread) {
+        World world = Bukkit.getWorld(key.world());
+        if (world == null || !world.isChunkLoaded(key.chunkX(), key.chunkZ())) {
+            return;
+        }
+        world.spawnParticle(particle, key.x() + 0.5, key.y() + 0.5, key.z() + 0.5,
+                count, spread, spread, spread, 0.0);
+    }
+
+    private Particle particle(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        return particleCache.computeIfAbsent(name.toLowerCase(Locale.ROOT), id -> {
+            Particle found = Registry.PARTICLE_TYPE.get(NamespacedKey.minecraft(id));
+            if (found == null) {
+                plugin.getLogger().warning("Unknown particle in config: " + name);
+            }
+            return found;
+        });
+    }
+
+    /** Shows every smoke block as particles for the given time. A null world means all worlds. */
+    public void debugAll(String worldName, int seconds) {
+        debugViews.removeIf(view -> view.origin() == null && java.util.Objects.equals(view.world(), worldName));
+        debugViews.add(new DebugView(worldName, null, System.currentTimeMillis() + seconds * 1000L));
+    }
+
+    /** Shows the smoke cloud connected to one block as particles. */
+    public void debugFrom(BlockKey origin, int seconds) {
+        debugViews.removeIf(view -> view.origin() != null && view.origin().equals(origin));
+        debugViews.add(new DebugView(origin.world(), origin, System.currentTimeMillis() + seconds * 1000L));
+    }
+
+    public void clearDebug() {
+        debugViews.clear();
+    }
+
+    public int debugViewCount() {
+        return debugViews.size();
+    }
+
+    private void renderDebug() {
+        if (debugViews.isEmpty()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        debugViews.removeIf(view -> view.expiresAt() <= now);
+        Particle allParticle = particle(settings.debugAllParticle);
+        Particle originParticle = particle(settings.debugOriginParticle);
+
+        for (DebugView view : List.copyOf(debugViews)) {
+            if (view.origin() == null) {
+                if (allParticle == null) {
+                    continue;
+                }
+                for (Map.Entry<BlockKey, Integer> entry : smoke.entrySet()) {
+                    BlockKey key = entry.getKey();
+                    if (view.world() != null && !view.world().equals(key.world())) {
+                        continue;
+                    }
+                    drawParticle(key, allParticle, 1, 0.1);
+                }
+            } else if (originParticle != null) {
+                for (BlockKey key : connected(view.origin())) {
+                    int level = 1 + (int) Math.round(4.0 * get(key) / settings.maxValue);
+                    drawParticle(key, originParticle, level, 0.3);
+                }
+            }
+        }
+    }
+
+    /** All smoke blocks connected to the origin through a face, including the origin. */
+    public List<BlockKey> connected(BlockKey origin) {
+        List<BlockKey> found = new ArrayList<>();
+        if (get(origin) <= 0) {
+            return found;
+        }
+        Set<BlockKey> seen = new HashSet<>();
+        ArrayDeque<BlockKey> queue = new ArrayDeque<>();
+        queue.add(origin);
+        seen.add(origin);
+        while (!queue.isEmpty() && found.size() < CONNECTED_LIMIT) {
+            BlockKey key = queue.poll();
+            found.add(key);
+            for (int[] offset : NEIGHBOURS) {
+                BlockKey next = key.relative(offset[0], offset[1], offset[2]);
+                if (!next.world().equals(origin.world()) || !seen.add(next)) {
+                    continue;
+                }
+                if (get(next) > 0) {
+                    queue.add(next);
+                }
+            }
+        }
+        return found;
     }
 
     // ------------------------------------------------------------------ data
