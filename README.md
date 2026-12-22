@@ -18,15 +18,17 @@ The jar is `target/SmokePligin-1.0.0.jar`. Put it in `plugins/` and start the se
 | Key | Meaning |
 | --- | --- |
 | `smoke.ticks-per-cycle` | **A** – one cycle every this many ticks |
-| `smoke.smoke-per-source` | **B** – smoke a working source adds per cycle |
+| `smoke.smoke-per-source` | **B** – default smoke a working source adds per cycle |
 | `smoke.max-value` | **C** – maximum smoke in one block |
-| `smoke.debuff-threshold` | **X** – a player inside a block with more smoke gets debuffs |
+| `smoke.debuff-threshold` | **X** – used only when `debuffs.levels` is empty |
 | `smoke.merge` | merge smoke into a neighbouring block that already has smoke |
 | `sources.furnaces` / `campfires` / `blast-furnaces` / `smokers` | which blocks make smoke |
 | `sources.require-roof` | a source makes smoke only when it is not under open sky |
 | `sources.worlds` | worlds with smoke, `"*"` means all |
 | `sky.mode` | `highest` (solid block above) or `light` (skylight 15) |
-| `debuffs.effects` | list of `type`, `duration`, `amplifier` |
+| `sources.amount.furnace` / `blast-furnace` / `smoker` / `campfire` | smoke (**B**) each source type adds per cycle; a missing type uses `smoke.smoke-per-source`, `0` turns that source off |
+| `debuffs.levels` | list of levels: `threshold`, `effects`, optional `action-bar-text`; the highest level below the smoke value wins |
+| `debuffs.levels[].effects` | list of `type`, `duration`, `amplifier` |
 | `debuffs.action-bar` / `action-bar-text` | action bar warning, `{value}` and `{max}` are replaced |
 | `particles.enabled` | show smoke particles in thick smoke blocks |
 | `particles.threshold` | blocks with smoke above this value show particles |
@@ -49,9 +51,9 @@ Every **A** ticks:
    - free sides → the whole amount is split equally between the current block and
      every free side (all 4 free sides = 5 equal parts, a plus shape);
    - no free side → the smoke stays.
-2. Then every working source adds **B** smoke to the block above it.
-3. A block with smoke **C** is solid for other smoke, and a player inside a block with
-   more than **X** smoke gets the configured debuffs.
+2. Then every working source adds its amount of smoke to the block above it.
+3. A block with smoke **C** is solid for other smoke. A player inside a block with more
+   smoke than a level threshold gets the effects of the highest matching level.
 
 ## Commands
 

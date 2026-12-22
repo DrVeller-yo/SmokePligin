@@ -45,9 +45,9 @@ public final class SmokeCommand implements CommandExecutor, TabCompleter {
             case "reload" -> {
                 plugin.reloadSmoke();
                 msg(sender, "Config reloaded. A = " + manager.settings().ticksPerCycle
-                        + " ticks, B = " + manager.settings().smokePerSource
-                        + ", C = " + manager.settings().maxValue
-                        + ", X = " + manager.settings().debuffThreshold + ".");
+                        + " ticks, C = " + manager.settings().maxValue
+                        + ", debuff levels at " + manager.settings().levelSummary()
+                        + ", amounts: " + manager.amountSummary() + ".");
             }
             case "tick" -> {
                 manager.cycle();
@@ -58,9 +58,9 @@ public final class SmokeCommand implements CommandExecutor, TabCompleter {
                     + ", sources: " + manager.sourceCount()
                     + ", cycles: " + manager.cycles()
                     + ", A = " + manager.settings().ticksPerCycle
-                    + ", B = " + manager.settings().smokePerSource
                     + ", C = " + manager.settings().maxValue
-                    + ", X = " + manager.settings().debuffThreshold + ".");
+                    + ", debuff levels at " + manager.settings().levelSummary()
+                    + ", amounts: " + manager.amountSummary() + ".");
             case "save" -> {
                 manager.save();
                 msg(sender, "Smoke data saved.");

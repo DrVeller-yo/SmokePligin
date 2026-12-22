@@ -29,9 +29,12 @@ public final class SmokePlugin extends JavaPlugin {
 
         manager.startTask();
         getLogger().info("SmokePligin enabled. A = " + settings.ticksPerCycle
-                + ", B = " + settings.smokePerSource
                 + ", C = " + settings.maxValue
-                + ", X = " + settings.debuffThreshold + ".");
+                + ", debuff levels at " + settings.levelSummary()
+                + ", amounts: furnace=" + settings.sourceAmount("furnace")
+                + ", blast-furnace=" + settings.sourceAmount("blast-furnace")
+                + ", smoker=" + settings.sourceAmount("smoker")
+                + ", campfire=" + settings.sourceAmount("campfire") + ".");
     }
 
     @Override

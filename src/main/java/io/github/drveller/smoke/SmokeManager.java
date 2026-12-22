@@ -200,12 +200,23 @@ public final class SmokeManager {
         }
     }
 
+    /** Config key of a source type, or null when the block is not a source. */
+    private String sourceKey(Material material) {
+        return switch (material) {
+            case FURNACE -> "furnace";
+            case BLAST_FURNACE -> "blast-furnace";
+            case SMOKER -> "smoker";
+            case CAMPFIRE, SOUL_CAMPFIRE -> "campfire";
+            default -> null;
+        };
+    }
+
+    /** Smoke that one source type adds per cycle. */
+    public int amountFor(Material material) {
+        return settings.sourceAmount(sourceKey(material));
+    }
+
     private void emitFromSources() {
-        int amount = settings.smokePerSource;
-        if (amount <= 0) {
-            sources.clear();
-            return;
-        }
         refreshSources();
         for (BlockKey key : sources) {
             World world = Bukkit.getWorld(key.world());
@@ -232,6 +243,10 @@ public final class SmokeManager {
             if (above.y() > settings.maxY) {
                 continue;
             }
+            int amount = amountFor(block.getType());
+            if (amount <= 0) {
+                continue;
+            }
             if (!canAdd(world, above)) {
                 continue;
             }
@@ -254,10 +269,11 @@ public final class SmokeManager {
                         player.getLocation().getBlockY(),
                         player.getLocation().getBlockZ());
                 int value = smoke.getOrDefault(key, 0);
-                if (value <= settings.debuffThreshold) {
+                SmokeSettings.DebuffLevel level = settings.debuffLevel(value);
+                if (level == null) {
                     continue;
                 }
-                for (SmokeSettings.EffectSetting effect : settings.effects) {
+                for (SmokeSettings.EffectSetting effect : level.effects()) {
                     PotionEffectType type = resolveEffect(effect.type());
                     if (type == null) {
                         continue;
@@ -266,7 +282,10 @@ public final class SmokeManager {
                             effect.amplifier(), true, false, true));
                 }
                 if (settings.actionBar) {
-                    String text = settings.actionBarText
+                    String template = level.actionBarText() != null && !level.actionBarText().isBlank()
+                            ? level.actionBarText()
+                            : settings.actionBarText;
+                    String text = template
                             .replace("{value}", String.valueOf(value))
                             .replace("{max}", String.valueOf(settings.maxValue));
                     player.sendActionBar(legacy.deserialize(text));
@@ -492,6 +511,14 @@ public final class SmokeManager {
 
     private boolean isWorking(Block block) {
         return block.getBlockData() instanceof Lightable lightable && lightable.isLit();
+    }
+
+    /** Amounts of all source types, for command output. */
+    public String amountSummary() {
+        return "furnace=" + settings.sourceAmount("furnace")
+                + ", blast-furnace=" + settings.sourceAmount("blast-furnace")
+                + ", smoker=" + settings.sourceAmount("smoker")
+                + ", campfire=" + settings.sourceAmount("campfire");
     }
 
     /** Reads every loaded chunk and collects the working sources. */

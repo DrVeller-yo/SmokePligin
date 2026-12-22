@@ -4,11 +4,12 @@
 smoke:
   # A: one smoke cycle runs every this many ticks.
   ticks-per-cycle: 20
-  # B: smoke that a working furnace or campfire adds per cycle.
+  # B: default smoke a working source adds per cycle.
+  # sources.amount can set a different number for each source type.
   smoke-per-source: 1
   # C: maximum smoke per block. A block with this value is solid for other smoke.
   max-value: 10
-  # X: a player inside a block with a higher smoke value gets the debuffs below.
+  # X: used only when debuffs.levels is empty.
   debuff-threshold: 5
   # Merge smoke into a neighbouring block instead of adding a new entry.
   merge: true
@@ -27,6 +28,13 @@ sources:
   # A source makes smoke only inside a world in this list. "*" means every world.
   worlds:
     - "*"
+  # Smoke (B) that each source type adds per cycle.
+  # A type without its own number uses smoke.smoke-per-source.
+  amount:
+    furnace: 1
+    blast-furnace: 1
+    smoker: 1
+    campfire: 1
 
 sky:
   # How the open sky check works:
@@ -38,15 +46,42 @@ sky:
   ignore-leaves: false
 
 debuffs:
-  # Effect list: type is a Bukkit/Paper effect name, amplifier 0 = level 1.
+  # Several levels. A level works when the smoke is above its threshold.
+  # The level with the highest matching threshold wins.
+  # type is a Bukkit/Paper effect name, amplifier 0 = level 1.
+  # action-bar-text is optional; without it the text below is used.
+  levels:
+    - threshold: 4
+      effects:
+        - type: SLOWNESS
+          duration: 40
+          amplifier: 0
+      action-bar-text: "&7Smoke: &e{value}&7/&c{max}"
+    - threshold: 7
+      effects:
+        - type: SLOWNESS
+          duration: 40
+          amplifier: 1
+        - type: NAUSEA
+          duration: 60
+          amplifier: 0
+      action-bar-text: "&7Smoke: &6{value}&7/&c{max}"
+    - threshold: 9
+      effects:
+        - type: SLOWNESS
+          duration: 40
+          amplifier: 2
+        - type: NAUSEA
+          duration: 60
+          amplifier: 1
+        - type: MINING_FATIGUE
+          duration: 40
+          amplifier: 1
+      action-bar-text: "&4Smoke: &c{value}&7/&c{max}"
+
+  # Used only when debuffs.levels is empty.
   effects:
     - type: SLOWNESS
-      duration: 40
-      amplifier: 0
-    - type: NAUSEA
-      duration: 60
-      amplifier: 0
-    - type: MINING_FATIGUE
       duration: 40
       amplifier: 0
   # Show the action bar warning to a player inside thick smoke.
