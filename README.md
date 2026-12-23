@@ -51,9 +51,12 @@ Every **A** ticks:
    - free sides → the whole amount is split equally between the current block and
      every free side (all 4 free sides = 5 equal parts, a plus shape);
    - no free side → the smoke stays.
+   - a side that is almost full takes only what fits; the extra comes back, so smoke
+     does not disappear when it splits.
 2. Then every working source adds its amount of smoke to the block above it.
-3. A block with smoke **C** is solid for other smoke. A player inside a block with more
-   smoke than a level threshold gets the effects of the highest matching level.
+3. A block with smoke **C** is solid for other smoke. The smoke level of the player's
+   **head block** counts: a player at Y=65 is inside the smoke of Y=66. If the smoke is
+   above a level threshold, the effects of the highest matching level apply.
 
 ## Commands
 

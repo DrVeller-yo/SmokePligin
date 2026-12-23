@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -173,7 +174,11 @@ public final class SmokeManager {
 
         BlockKey above = key.above();
         if (canReceive(world, above)) {
-            add(above, value);
+            int accepted = addAccepted(above, value);
+            if (accepted < value) {
+                // the rest stays here, smoke never disappears while it moves
+                put(key, get(key) + (value - accepted));
+            }
             return;
         }
 
@@ -192,10 +197,29 @@ public final class SmokeManager {
         int parts = freeSides.size() + 1;
         int share = value / parts;
         int rest = value % parts;
+        if (share <= 0) {
+            put(key, value);
+            return;
+        }
         put(key, share + rest);
-        if (share > 0) {
+        int overflow = 0;
+        for (BlockKey target : freeSides) {
+            overflow += share - addAccepted(target, share);
+        }
+        // A side that is almost full takes less. The extra goes back here first,
+        // then to any side that still has room, so no smoke is lost.
+        if (overflow > 0) {
+            int room = settings.maxValue - get(key);
+            int back = Math.min(room, overflow);
+            if (back > 0) {
+                put(key, get(key) + back);
+                overflow -= back;
+            }
             for (BlockKey target : freeSides) {
-                add(target, share);
+                if (overflow <= 0) {
+                    break;
+                }
+                overflow -= addAccepted(target, overflow);
             }
         }
     }
@@ -264,10 +288,10 @@ public final class SmokeManager {
                 continue;
             }
             for (Player player : world.getPlayers()) {
+                // the head block counts, not the feet block
+                Location head = player.getEyeLocation();
                 BlockKey key = new BlockKey(world.getName(),
-                        player.getLocation().getBlockX(),
-                        player.getLocation().getBlockY(),
-                        player.getLocation().getBlockZ());
+                        head.getBlockX(), head.getBlockY(), head.getBlockZ());
                 int value = smoke.getOrDefault(key, 0);
                 SmokeSettings.DebuffLevel level = settings.debuffLevel(value);
                 if (level == null) {
@@ -456,6 +480,16 @@ public final class SmokeManager {
         } else {
             smoke.put(key, Math.min(value, settings.maxValue));
         }
+    }
+
+    /** Adds smoke and returns how much was really stored (the rest did not fit). */
+    private int addAccepted(BlockKey key, int amount) {
+        int current = get(key);
+        int next = Math.min(settings.maxValue, current + amount);
+        if (next > 0) {
+            smoke.put(key, next);
+        }
+        return next - current;
     }
 
     private void add(BlockKey key, int amount) {
